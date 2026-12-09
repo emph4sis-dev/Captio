@@ -63,14 +63,23 @@ Type: filesandordirs; Name: "{app}\*"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Captio"; Filename: "{app}\Captio.exe"
-Name: "{autodesktop}\Captio"; Filename: "{app}\Captio.exe"; Tasks: desktopicon
+; Same App User Model ID as the process (CaptureNotifier.AppId), so notifications and taskbar
+; buttons belong to this shortcut.
+Name: "{autoprograms}\Captio"; Filename: "{app}\Captio.exe"; AppUserModelID: "Captio.App"
+Name: "{autodesktop}\Captio"; Filename: "{app}\Captio.exe"; Tasks: desktopicon; AppUserModelID: "Captio.App"
 
 [Registry]
 ; Captio writes its own "start with Windows" entry. Remove it on uninstall so nothing points at a
 ; deleted program. ValueType none: the installer itself never creates these values.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Captio"; Flags: uninsdeletevalue dontcreatekey
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "Captio"; Flags: uninsdeletevalue dontcreatekey
+; Captio registers its notification name and icon here on the first capture notification.
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Captio.App"; ValueType: none; Flags: uninsdeletekey dontcreatekey
+
+[UninstallDelete]
+; Notification previews and icon; settings and captures stay.
+Type: filesandordirs; Name: "{localappdata}\Captio\Previews"
+Type: files; Name: "{localappdata}\Captio\Captio.png"
 
 [Run]
 Filename: "{app}\Captio.exe"; Description: "{cm:LaunchProgram,Captio}"; Flags: nowait postinstall skipifsilent

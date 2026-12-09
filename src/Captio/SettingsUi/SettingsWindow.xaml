@@ -288,6 +288,20 @@
                             <CheckBox x:Name="CopyAlsoSavesBox" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"
                                       Click="OnCopyAlsoSavesClick" AutomationProperties.Name="Guardar también al copiar" />
                         </Grid>
+                        <Border Style="{StaticResource RowDivider}" />
+
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="Notificar al capturar" Style="{StaticResource RowTitle}" />
+                                <TextBlock Style="{StaticResource RowDescription}" Text="Muestra una notificación con la vista previa al copiar o guardar." />
+                            </StackPanel>
+                            <CheckBox x:Name="NotifyOnCaptureBox" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                      Click="OnNotifyOnCaptureClick" AutomationProperties.Name="Notificar al capturar" />
+                        </Grid>
                     </StackPanel>
                 </Border>
 

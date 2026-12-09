@@ -1,16 +1,21 @@
 using System.Windows;
 using Captio.Core.Annotations;
 using Captio.Core.Delivery;
+using Captio.Core.Library;
+using Captio.Core.Notifications;
 using Captio.Core.Settings;
 using Captio.Core.Storage;
+using Captio.Notifications;
 
 namespace Captio.Capture;
 
 /// <summary>
 /// One capture from hotkey to destination. Owns an overlay per monitor; nothing is
-/// written anywhere unless the user saves (or asked to keep a copy when copying).
+/// written anywhere unless the user saves (or asked to keep a copy when copying), apart from
+/// the small preview its notification shows.
 /// </summary>
-internal sealed class CaptureSession(AppServices services)
+/// <param name="notifier">Null where no notification should appear, such as in tests.</param>
+internal sealed class CaptureSession(AppServices services, CaptureNotifier? notifier = null)
 {
     private readonly List<OverlayWindow> _windows = [];
 
@@ -82,9 +87,14 @@ internal sealed class CaptureSession(AppServices services)
                 return; // the editor stays open
             case CopiedButSaveFailed failed:
                 services.Notify("La imagen se copió, pero no se pudo guardar la copia: " + failed.Error.Message);
-                break;
+                End();
+                return;
         }
+
+        var saved = outcome is CopiedAndSaved { Item: var item } ? PathOf(item) : null;
+        var preview = CreatePreview(image);
         End();
+        ShowNotice(CaptureNotice.Copied(saved), preview);
     }
 
     private void Save(OverlayWindow source, FlattenedImage image)
@@ -93,10 +103,11 @@ internal sealed class CaptureSession(AppServices services)
         {
             try
             {
-                services.SaveCapture(image.Png);
+                var item = services.SaveCapture(image.Png);
                 image.Wipe();
-                services.Notify("Captura guardada.");
+                var preview = CreatePreview(image);
                 End();
+                ShowNotice(CaptureNotice.Saved(PathOf(item)), preview);
                 return;
             }
             catch (CaptureFolderException e)
@@ -113,6 +124,18 @@ internal sealed class CaptureSession(AppServices services)
         }
         // Not saved: the editor stays open with the capture intact.
         image.Wipe();
+    }
+
+    private string PathOf(LibraryItem item) => services.Library?.GetPath(item) ?? item.FileName;
+
+    /// <summary>Taken from the flattened bitmap, so redactions are already burned in.</summary>
+    private byte[]? CreatePreview(FlattenedImage image) =>
+        notifier is not null && services.Settings.NotifyOnCapture ? ImageComposer.CreatePreviewPng(image.Bitmap) : null;
+
+    private void ShowNotice(CaptureNotice notice, byte[]? preview)
+    {
+        if (notifier is null || !services.Settings.NotifyOnCapture) return;
+        notifier.Show(notice, preview);
     }
 
     private void End()

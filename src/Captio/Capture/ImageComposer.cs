@@ -55,6 +55,30 @@ internal static class ImageComposer
         return new FlattenedImage(bitmap, EncodePng(bitmap));
     }
 
+    /// <summary>Longest side of a notification preview: a notification image is 364 DIP wide, so this stays sharp at 200 %.</summary>
+    public const int PreviewMaxSide = 728;
+
+    /// <summary>
+    /// A small metadata-free PNG of an already flattened (and so redacted) capture, for its
+    /// notification. Windows does not show notification images over 3 MB, which a full capture
+    /// can exceed. Never scales up.
+    /// </summary>
+    public static byte[] CreatePreviewPng(BitmapSource image)
+    {
+        var scale = Math.Min(1.0, (double)PreviewMaxSide / Math.Max(image.PixelWidth, image.PixelHeight));
+        var width = Math.Max(1, (int)Math.Round(image.PixelWidth * scale));
+        var height = Math.Max(1, (int)Math.Round(image.PixelHeight * scale));
+
+        var visual = new DrawingVisual();
+        RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
+        using (var dc = visual.RenderOpen()) dc.DrawImage(image, new Rect(0, 0, width, height));
+
+        var target = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        target.Render(visual);
+        target.Freeze();
+        return EncodePng(target);
+    }
+
     private static byte[] EncodePng(BitmapSource bitmap)
     {
         var encoder = new PngBitmapEncoder();

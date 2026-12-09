@@ -189,4 +189,36 @@ public class ImageComposerTests
 
         Assert.All(px.Chunk(4), p => Assert.Equal(Black, p));
     }
+
+    [Theory]
+    [InlineData(3000, 1500, 728, 364)]
+    [InlineData(800, 2000, 291, 728)]
+    [InlineData(300, 200, 300, 200)] // never scaled up
+    public void Notification_preview_fits_the_toast_and_carries_no_metadata(int width, int height, int expectedWidth, int expectedHeight)
+    {
+        var (size, png) = OnSta(() =>
+        {
+            var source = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, new byte[width * height * 4], width * 4);
+            var png = ImageComposer.CreatePreviewPng(source);
+            var frame = BitmapDecoder.Create(new MemoryStream(png), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+            return ((frame.PixelWidth, frame.PixelHeight), png);
+        });
+
+        Assert.Equal((expectedWidth, expectedHeight), size);
+        Assert.Equal(png, Captio.Core.Imaging.PngSanitizer.Sanitize(png));
+    }
+
+    [Fact]
+    public void Notification_preview_keeps_redactions_black()
+    {
+        var px = OnSta(() =>
+        {
+            var image = ImageComposer.Flatten(Monitor(255, 255, 255), new Int32Rect(0, 0, 40, 30),
+                [new RedactionAnnotation(0, 0, 40, 30)]);
+            var png = ImageComposer.CreatePreviewPng(image.Bitmap);
+            return Pixels(BitmapDecoder.Create(new MemoryStream(png), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0]);
+        });
+
+        for (var i = 0; i < px.Length; i += 4) Assert.Equal(new byte[] { 0, 0, 0, 255 }, px[i..(i + 4)]);
+    }
 }

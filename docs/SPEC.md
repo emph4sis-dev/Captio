@@ -113,6 +113,23 @@ Nombre del archivo: la palabra de Windows para «captura de pantalla» en el **i
 - La parte de fecha no depende del formato regional: siempre usa el calendario gregoriano, cifras occidentales y 24 horas, para que los archivos ordenados por nombre queden en orden cronológico.
 - Dos capturas en el mismo segundo reciben « (2)», « (3)»… y nunca se sobrescribe un archivo.
 
+### 6.3 Notificación
+
+Tras copiar o guardar, una notificación nativa de Windows confirma el resultado con una vista previa de la imagen, como la herramienta de recortes del sistema.
+
+| Resultado | Título | Texto | Al hacer clic |
+|---|---|---|---|
+| Guardar | «Captura guardada» | nombre del archivo | abre el archivo en el visor predeterminado |
+| Copiar | «Captura copiada» | «Pégala donde quieras con Ctrl+V.» | nada |
+| Copiar con «Guardar también al copiar» | «Captura copiada y guardada» | nombre del archivo | abre el archivo |
+
+- La vista previa sale de la imagen ya aplanada, así que las censuras ya están aplicadas. Mide como mucho 728 px por el lado mayor (la notificación tiene 364 DIP de ancho), nunca se amplía y es un PNG sin metadatos (§5). Así no se pasa del límite de 3 MB que Windows pone a las imágenes de las notificaciones.
+- Windows lee la imagen de un archivo, así que cada vista previa se escribe en `%LOCALAPPDATA%\Captio\Previews`, también al solo copiar. Es la única excepción a «no se escribe nada si no guardas». La notificación caduca a las 24 horas, y su vista previa se borra después: al iniciar Captio y en cada notificación nueva. Como mucho se guardan las 20 más recientes.
+- Captio no está empaquetado. Registra su identidad de aplicación (`Captio.App`: nombre e icono) en `HKCU\Software\Classes\AppUserModelId\Captio.App` la primera vez que notifica, y el acceso directo del menú Inicio lleva el mismo identificador. El desinstalador borra ese registro, las vistas previas y el icono.
+- Si las notificaciones de Captio están desactivadas en Windows, no aparece nada y no hay error. Con un juego en pantalla completa, el modo No molestar de Windows las manda directamente al centro de notificaciones.
+- Si Windows no puede mostrar la notificación, se usa el aviso de texto de la bandeja, sin imagen.
+- Se desactiva con *Notificar al capturar* (§10). Cancelar no notifica nunca. Los errores, como un guardado fallido, siguen avisando aunque la opción esté desactivada.
+
 ## 7. Carpeta de capturas y biblioteca
 
 ### 7.1 Ubicación
@@ -189,6 +206,7 @@ Distribución, en el orden en que se usa Captio (capturar → editar → guardar
 - **Guardado**
   - *Carpeta de capturas*: cuántas imágenes hay y la ruta (recortada, con la ruta completa en el tooltip); `Elegir…` y un botón para abrir la carpeta. Solo cuando la carpeta no es la de Windows aparece una fila con *Volver a la de Windows*, que para una biblioteca de la versión 0.1 dice *Moverlas a la de Windows*.
   - *Guardar también al copiar*: interruptor.
+  - *Notificar al capturar*: interruptor (§6.3).
 - **Sistema**
   - *Iniciar con Windows*: interruptor que refleja el estado real del sistema.
 
@@ -203,6 +221,7 @@ Archivo `%APPDATA%\Captio\settings.json`, escrito de forma atómica:
 | `DefaultDestination` | `Copy` |
 | `LaunchAtLogin` | `false` (última petición; el sistema manda) |
 | `CopyAlsoSaves` | `false` |
+| `NotifyOnCapture` | `true` |
 | `CaptureFolder` | `null` = `FOLDERID_Screenshots` |
 | `ToolbarSide` | `Right` |
 | `LastShape` | `Arrow` |
@@ -223,6 +242,7 @@ Captio pasa casi todo el tiempo en la bandeja y debe ser ligero:
 - **Al volver a la bandeja:** tras cada captura y al cerrar Biblioteca o Configuración, se compacta la memoria y se recorta el conjunto de trabajo cuando la interfaz queda libre. Medido: unos 32 MB tras iniciar o tras capturar, frente a unos 125 MB con la captura abierta.
 - **Copia de pantalla:** `BitBlt` sin `CAPTUREBLT`, porque el compositor ya incluye las ventanas superpuestas y esa opción ralentiza la copia (sobre todo con juegos DirectX) y hace parpadear el cursor. Medido en 3000×1920: 43,5 ms con `CAPTUREBLT` y 38,3 ms sin ella.
 - **Juegos en pantalla completa exclusiva:** mostrar la superficie de selección obliga a Windows a sacar el juego de ese modo, lo que puede tardar segundos. Es una limitación del sistema; con «ventana sin bordes» la captura es inmediata.
+- **Notificaciones:** las API de notificaciones de Windows (`Windows.UI.Notifications`) vienen de la proyección del SDK de Windows 10, de ahí el destino `net10.0-windows10.0.19041.0` (con soporte desde Windows 10 1809). Se cargan con la primera notificación, así que no cambian el arranque ni el reposo: tras notificar se midieron 0 ms de CPU en 10 s.
 - **Pendiente:** unos 155 MB de memoria privada reservada (no activa) persisten tras la primera captura. No es memoria del recolector de .NET; es probable que sea una reserva nativa de WPF o del controlador gráfico. Una optimización futura podría capturar con DXGI Desktop Duplication y revisar esa reserva.
 
 ## 12. Casos límite
@@ -248,3 +268,4 @@ Captio pasa casi todo el tiempo en la bandeja y debe ser ligero:
 - [x] El inicio automático refleja el estado real del sistema.
 - [x] Guardar una copia al copiar usa los mismos bytes y no deshace el portapapeles si falla.
 - [x] El repositorio pasa la comprobación de términos prohibidos.
+- [x] Copiar y guardar muestran una notificación con la vista previa (con las censuras aplicadas); las vistas previas caducan a las 24 horas.

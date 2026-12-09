@@ -54,6 +54,9 @@ public sealed record AppSettings
     /// <summary>Also save the copied PNG to the capture folder.</summary>
     public bool CopyAlsoSaves { get; init; }
 
+    /// <summary>Show a Windows notification with a preview after copying or saving a capture.</summary>
+    public bool NotifyOnCapture { get; init; } = true;
+
     /// <summary>Absolute folder for saved captures; null follows the Windows Screenshots known folder.</summary>
     public string? CaptureFolder { get; init; }
 

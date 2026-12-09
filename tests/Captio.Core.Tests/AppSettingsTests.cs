@@ -41,6 +41,7 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(ShapeKind.Arrow, s.LastShape);
         Assert.Equal(ShapePalette.Default, s.ArrowArgb);
         Assert.Equal(Destination.Copy, s.DefaultDestination);
+        Assert.True(s.NotifyOnCapture);
     }
 
     [Fact]
@@ -53,6 +54,7 @@ public sealed class AppSettingsTests : IDisposable
             DefaultDestination = Destination.Save,
             LaunchAtLogin = true,
             CopyAlsoSaves = true,
+            NotifyOnCapture = false,
             CaptureFolder = folder,
             ToolbarSide = ToolbarSide.Top,
             LastShape = ShapeKind.Ellipse,
@@ -89,6 +91,7 @@ public sealed class AppSettingsTests : IDisposable
         Assert.Equal(ShapeKind.Arrow, s.LastShape);
         Assert.Null(s.CaptureFolder);
         Assert.False(s.CopyAlsoSaves);
+        Assert.True(s.NotifyOnCapture); // missing key: notifications are on
     }
 
     [Theory]

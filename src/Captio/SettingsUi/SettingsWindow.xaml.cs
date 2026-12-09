@@ -47,6 +47,7 @@ public partial class SettingsWindow : Window
         var settings = services.Settings;
         HotkeyButton.Content = HotkeyText.Format(settings.ImageHotkey);
         CopyAlsoSavesBox.IsChecked = settings.CopyAlsoSaves;
+        NotifyOnCaptureBox.IsChecked = settings.NotifyOnCapture;
         (settings.DefaultDestination == Destination.Save ? EnterSave : EnterCopy).IsChecked = true;
         _sideButtons[settings.ToolbarSide].IsChecked = true;
 
@@ -229,6 +230,9 @@ public partial class SettingsWindow : Window
 
     private void OnCopyAlsoSavesClick(object sender, RoutedEventArgs e) =>
         Update(s => s with { CopyAlsoSaves = CopyAlsoSavesBox.IsChecked == true });
+
+    private void OnNotifyOnCaptureClick(object sender, RoutedEventArgs e) =>
+        Update(s => s with { NotifyOnCapture = NotifyOnCaptureBox.IsChecked == true });
 
     private void RefreshFolder()
     {

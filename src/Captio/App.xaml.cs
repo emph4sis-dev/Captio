@@ -7,6 +7,7 @@ using Captio.Core.Startup;
 using Captio.Core.Storage;
 using Captio.Interop;
 using Captio.LibraryUi;
+using Captio.Notifications;
 using Captio.SettingsUi;
 
 namespace Captio;
@@ -17,6 +18,7 @@ public partial class App : Application
     private TrayIcon? _tray;
     private HotkeyManager? _hotkeys;
     private AppServices? _services;
+    private CaptureNotifier? _notifier;
     private CaptureSession? _activeCapture;
     private LibraryWindow? _libraryWindow;
     private SettingsWindow? _settingsWindow;
@@ -42,6 +44,8 @@ public partial class App : Application
         var legacyLibrary = LegacyLibrary.DefaultPath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
         _tray = new TrayIcon(StartCapture, ShowLibrary, ShowSettings, Shutdown);
+        _notifier = new CaptureNotifier(local, _tray.Notify);
+        _notifier.Initialize();
         _services = new AppServices(
             new SettingsStore(Path.Combine(roaming, "settings.json")),
             new WindowsKnownFolders(),
@@ -94,7 +98,7 @@ public partial class App : Application
     private void StartCapture()
     {
         if (_activeCapture is not null) return;
-        _activeCapture = new CaptureSession(_services!);
+        _activeCapture = new CaptureSession(_services!, _notifier);
         _activeCapture.Ended += (_, _) =>
         {
             _activeCapture = null;
